@@ -1,13 +1,21 @@
 <template>
   <header class="hero">
     <div class="hero-inner">
+      <div class="masthead-top">
+        <span class="masthead-info">Édition Historique Quotidienne</span>
+        <span class="masthead-sep" aria-hidden="true">•</span>
+        <span class="masthead-edition">N° {{ dayOfYear }} — {{ anneeNumerique }}</span>
+        <span class="masthead-sep" aria-hidden="true">•</span>
+        <span class="masthead-day">{{ dayOfYear }}e jour de l'an</span>
+      </div>
+
       <div class="hero-brand">
         <svg class="hero-ornament" viewBox="0 0 24 12" fill="none" aria-hidden="true">
           <line x1="0" y1="6" x2="8" y2="6" stroke="currentColor" stroke-width="1"/>
           <circle cx="12" cy="6" r="2" fill="currentColor"/>
           <line x1="16" y1="6" x2="24" y2="6" stroke="currentColor" stroke-width="1"/>
         </svg>
-        <span class="hero-label">Éphéméride Historique</span>
+        <span class="hero-label">Éphéméride Universelle & Archives</span>
         <svg class="hero-ornament" viewBox="0 0 24 12" fill="none" aria-hidden="true">
           <line x1="0" y1="6" x2="8" y2="6" stroke="currentColor" stroke-width="1"/>
           <circle cx="12" cy="6" r="2" fill="currentColor"/>
@@ -17,6 +25,14 @@
 
       <h1 class="hero-date">{{ jourFormate }}</h1>
       <p class="hero-year">{{ anneeFormatee }}</p>
+
+      <div v-if="hasStats" class="hero-stats-ticker" aria-label="Statistiques de la date">
+        <span class="stat-item"><strong class="stat-num">{{ stats.events }}</strong> événement{{ stats.events > 1 ? 's' : '' }}</span>
+        <span class="stat-dot" aria-hidden="true">•</span>
+        <span class="stat-item"><strong class="stat-num">{{ stats.births }}</strong> naissance{{ stats.births > 1 ? 's' : '' }}</span>
+        <span class="stat-dot" aria-hidden="true">•</span>
+        <span class="stat-item"><strong class="stat-num">{{ stats.deaths }}</strong> décès</span>
+      </div>
 
       <div class="hero-picker">
         <button type="button" class="picker-label" @click="openPicker" aria-haspopup="dialog">
@@ -47,7 +63,11 @@
 import { computed, ref } from 'vue'
 
 const props = defineProps({
-  isoDate: { type: String, required: true }
+  isoDate: { type: String, required: true },
+  stats: {
+    type: Object,
+    default: () => ({ events: 0, births: 0, deaths: 0 })
+  }
 })
 
 const emit = defineEmits(['change-date'])
@@ -62,6 +82,7 @@ const JOURS = [
 ]
 
 const parseDate = (iso) => {
+  if (!iso) return new Date()
   const [yyyy, mm, dd] = iso.split('-').map(Number)
   return new Date(yyyy, mm - 1, dd)
 }
@@ -76,6 +97,24 @@ const anneeFormatee = computed(() => {
   if (!props.isoDate) return ''
   const d = parseDate(props.isoDate)
   return `${JOURS[d.getDay()]} ${d.getFullYear()}`
+})
+
+const anneeNumerique = computed(() => {
+  if (!props.isoDate) return new Date().getFullYear()
+  return parseDate(props.isoDate).getFullYear()
+})
+
+const dayOfYear = computed(() => {
+  if (!props.isoDate) return 1
+  const d = parseDate(props.isoDate)
+  const start = new Date(d.getFullYear(), 0, 0)
+  const diff = d - start
+  const oneDay = 1000 * 60 * 60 * 24
+  return Math.floor(diff / oneDay)
+})
+
+const hasStats = computed(() => {
+  return props.stats && (props.stats.events > 0 || props.stats.births > 0 || props.stats.deaths > 0)
 })
 
 const todayISO = computed(() => {
@@ -106,14 +145,43 @@ const handleChange = (e) => {
 .hero {
   background: var(--color-hero-bg);
   color: var(--color-hero-text);
-  padding: var(--space-12) var(--space-4) var(--space-10);
+  padding: var(--space-8) var(--space-4) var(--space-10);
   text-align: center;
-  border-bottom: 2px solid var(--color-accent);
+  border-bottom: 3px double var(--color-accent);
+  position: relative;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .hero-inner {
   max-width: var(--content-width);
   margin: 0 auto;
+}
+
+.masthead-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-hero-muted);
+  margin-bottom: var(--space-4);
+  opacity: 0.9;
+}
+
+.masthead-sep {
+  color: var(--color-accent);
 }
 
 .hero-brand {
@@ -122,7 +190,7 @@ const handleChange = (e) => {
   justify-content: center;
   gap: var(--space-3);
   color: var(--color-accent);
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
 .hero-ornament {
@@ -142,7 +210,7 @@ const handleChange = (e) => {
 
 .hero-date {
   font-family: var(--font-display);
-  font-size: clamp(2.75rem, 8vw, 4.5rem);
+  font-size: clamp(2.5rem, 7vw, 4.2rem);
   font-weight: 700;
   line-height: 1.1;
   color: var(--color-hero-text);
@@ -156,8 +224,32 @@ const handleChange = (e) => {
   font-weight: 400;
   color: var(--color-hero-muted);
   letter-spacing: 0.05em;
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-5);
   text-transform: capitalize;
+}
+
+.hero-stats-ticker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--color-hero-muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px var(--space-4);
+  border-radius: var(--radius-full);
+  margin-bottom: var(--space-6);
+}
+
+.stat-num {
+  color: var(--color-hero-text);
+  font-weight: 600;
+}
+
+.stat-dot {
+  color: var(--color-accent);
+  opacity: 0.7;
 }
 
 .hero-picker {

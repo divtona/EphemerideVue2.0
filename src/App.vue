@@ -2,6 +2,7 @@
   <div id="app" class="app-layout">
     <EphemerideHeader
       :iso-date="dateISO"
+      :stats="editionStats"
       @change-date="changerDate"
     />
 
@@ -21,6 +22,10 @@
           v-model:category="activeCategory"
         />
 
+        <EraFilter
+          v-model="activeEra"
+        />
+
         <Transition name="fade" mode="out-in">
           <ErrorMessage
             v-if="erreur"
@@ -32,6 +37,14 @@
           <LoadingIndicator v-else-if="chargement" key="loading" />
 
           <div v-else key="content" class="sections-wrapper">
+            <!-- Featured event spotlight ("À la une") when no active search/era restricting it -->
+            <FeaturedEvent
+              v-if="featuredItem && shouldShowFeatured"
+              :item="featuredItem"
+              :is-bookmarked="isBookmarked"
+              @toggle-bookmark="toggleBookmark"
+            />
+
             <EventSection
               v-if="filteredEvents.length"
               title="Événements"
@@ -80,6 +93,8 @@ import { useBookmarks } from './composables/useBookmarks.js'
 import EphemerideHeader from './components/EphemerideHeader.vue'
 import QuickNav from './components/QuickNav.vue'
 import SearchFilter from './components/SearchFilter.vue'
+import EraFilter from './components/EraFilter.vue'
+import FeaturedEvent from './components/FeaturedEvent.vue'
 import BookmarksDrawer from './components/BookmarksDrawer.vue'
 import EventSection from './components/EventSection.vue'
 import ErrorMessage from './components/ErrorMessage.vue'
@@ -107,16 +122,41 @@ const {
 const bookmarksOpen = ref(false)
 const searchQuery = ref('')
 const activeCategory = ref('all')
+const activeEra = ref('all')
+
+const editionStats = computed(() => ({
+  events: donnees.value.events?.length || 0,
+  births: donnees.value.births?.length || 0,
+  deaths: donnees.value.deaths?.length || 0
+}))
+
+const matchesEra = (year) => {
+  if (activeEra.value === 'all') return true
+  const y = Number(year)
+  if (isNaN(y)) return true
+  switch (activeEra.value) {
+    case 'ancient': return y <= 476
+    case 'medieval': return y >= 477 && y <= 1492
+    case 'modern': return y >= 1493 && y <= 1789
+    case '19th': return y >= 1790 && y <= 1899
+    case '20th': return y >= 1900 && y <= 1999
+    case 'contemporary': return y >= 2000
+    default: return true
+  }
+}
 
 const filterItems = (items) => {
   if (!items) return []
   const q = searchQuery.value.toLowerCase().trim()
-  if (!q) return items
-  return items.filter(item =>
-    item.text.toLowerCase().includes(q) ||
-    String(item.year).includes(q) ||
-    item.pages?.some(p => p.title.toLowerCase().includes(q))
-  )
+  return items.filter(item => {
+    if (!matchesEra(item.year)) return false
+    if (!q) return true
+    return (
+      item.text.toLowerCase().includes(q) ||
+      String(item.year).includes(q) ||
+      item.pages?.some(p => p.title.toLowerCase().includes(q))
+    )
+  })
 }
 
 const filteredEvents = computed(() => {
@@ -132,6 +172,28 @@ const filteredBirths = computed(() => {
 const filteredDeaths = computed(() => {
   if (activeCategory.value !== 'all' && activeCategory.value !== 'deaths') return []
   return filterItems(donnees.value.deaths)
+})
+
+const featuredItem = computed(() => {
+  const events = donnees.value.events || []
+  if (events.length === 0) return null
+  const withThumb = events.find(e => e.pages?.[0]?.thumbnail)
+  return withThumb || events[0]
+})
+
+const shouldShowFeatured = computed(() => {
+  if (!featuredItem.value) return false
+  if (activeCategory.value !== 'all' && activeCategory.value !== 'events') return false
+  if (!matchesEra(featuredItem.value.year)) return false
+  const q = searchQuery.value.toLowerCase().trim()
+  if (q) {
+    const item = featuredItem.value
+    const matchesQ = item.text.toLowerCase().includes(q) ||
+      String(item.year).includes(q) ||
+      item.pages?.some(p => p.title.toLowerCase().includes(q))
+    if (!matchesQ) return false
+  }
+  return true
 })
 
 const estVideOuFiltreVide = computed(() => {

@@ -6,13 +6,15 @@
 
     <div class="item-content-wrapper">
       <div v-if="item.pages?.[0]?.thumbnail" class="item-media">
-        <img
-          :src="item.pages[0].thumbnail"
-          :alt="item.pages[0].title"
-          class="item-thumb"
-          loading="lazy"
-          decoding="async"
-        />
+        <div class="archive-frame-item">
+          <img
+            :src="item.pages[0].thumbnail"
+            :alt="item.pages[0].title"
+            class="item-thumb"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
       </div>
 
       <div class="item-body">
@@ -102,13 +104,27 @@ defineEmits(['toggle-bookmark'])
   flex-shrink: 0;
 }
 
+.archive-frame-item {
+  padding: 4px;
+  background: #F4F1EA;
+  border: 1px solid var(--color-border);
+  box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.08);
+  border-radius: var(--radius-sm);
+  transform: perspective(800px) rotateX(0deg) rotateY(0deg) translateZ(0);
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+
+.archive-frame-item:hover {
+  transform: perspective(800px) rotateX(2deg) rotateY(-2deg) translateZ(8px) translateY(-3px);
+  box-shadow: 3px 6px 14px rgba(0, 0, 0, 0.14);
+}
+
 .item-thumb {
-  width: 64px;
-  height: 64px;
+  width: 72px;
+  height: 72px;
   object-fit: cover;
   border-radius: var(--radius-sm);
-  background: var(--color-bg-section);
-  border: 1px solid var(--color-border);
+  display: block;
 }
 
 .item-body {
@@ -186,6 +202,14 @@ defineEmits(['toggle-bookmark'])
 
   .item-gutter {
     padding-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archive-frame-item,
+  .archive-frame-item:hover {
+    transform: none !important;
+    transition: none !important;
   }
 }
 </style>
