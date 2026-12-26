@@ -1,4 +1,4 @@
-/* Tokens éditoriaux & historiques — Éphéméride */
+/* Tokens éditoriaux inspirés de Wikipédia — Éphéméride */
 :root {
   --color-bg: #F9F8F6;
   --color-bg-card: #FFFFFF;
@@ -8,31 +8,31 @@
   --color-hero-muted: #9BA3AF;
 
   /* Encre et textes */
-  --color-text: #1A1D20;
-  --color-text-muted: #5A626D;
-  --color-text-light: #8C94A0;
+  --color-text: #202122;
+  --color-text-muted: #54595D;
+  --color-text-light: #72777D;
 
-  /* Accents éditoriaux (Cuivre, Vert forêt, Sépia) */
-  --color-accent: #9B7A31;
-  --color-accent-light: #F7F3E8;
-  --color-accent-dim: rgba(155, 122, 49, 0.12);
+  /* Accents éditoriaux (Inspirés Wikipédia / Histoire) */
+  --color-accent: #36c;
+  --color-accent-light: #EAF3FF;
+  --color-accent-dim: rgba(54, 104, 204, 0.12);
 
-  --color-events: #9B7A31;
-  --color-births: #234E38;
-  --color-deaths: #6E3A3A;
+  --color-events: #36c;
+  --color-births: #006633;
+  --color-deaths: #990000;
 
-  --color-events-bg: rgba(155, 122, 49, 0.08);
-  --color-births-bg: rgba(35, 78, 56, 0.08);
-  --color-deaths-bg: rgba(110, 58, 58, 0.08);
+  --color-events-bg: rgba(54, 104, 204, 0.08);
+  --color-births-bg: rgba(0, 102, 51, 0.08);
+  --color-deaths-bg: rgba(153, 0, 0, 0.08);
 
-  /* Bordures fines d'archives */
-  --color-border: #E5E1DA;
-  --color-border-hover: #C8C2B8;
+  /* Bordures fines */
+  --color-border: #A2A9B1;
+  --color-border-hover: #72777D;
 
-  /* Typographie historique */
-  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --font-body: 'Crimson Pro', Georgia, 'Times New Roman', serif;
-  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* Typographie Wikipédia / Encyclopédique */
+  --font-display: 'Linux Libertine', Georgia, Times, 'Times New Roman', serif;
+  --font-body: 'Linux Libertine', Georgia, Times, 'Times New Roman', serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
   /* Espacements */
   --space-1: 4px;
@@ -46,17 +46,17 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* Rayons et ombres très discrets (pas de style SaaS lourd) */
-  --radius-sm: 3px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  /* Rayons et ombres très discrets */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
   --radius-full: 9999px;
 
-  --shadow-subtle: 0 1px 2px rgba(26, 29, 32, 0.04);
-  --shadow-card: 0 2px 8px rgba(26, 29, 32, 0.03);
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08);
 
-  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
 
   --content-width: 820px;
 }
@@ -79,8 +79,8 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: 18px;
-  line-height: 1.65;
+  font-size: 17px;
+  line-height: 1.6;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
