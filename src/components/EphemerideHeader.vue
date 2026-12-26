@@ -7,7 +7,7 @@
           <circle cx="12" cy="6" r="2" fill="currentColor"/>
           <line x1="16" y1="6" x2="24" y2="6" stroke="currentColor" stroke-width="1"/>
         </svg>
-        <span class="hero-label">Éphéméride</span>
+        <span class="hero-label">Éphéméride Historique</span>
         <svg class="hero-ornament" viewBox="0 0 24 12" fill="none" aria-hidden="true">
           <line x1="0" y1="6" x2="8" y2="6" stroke="currentColor" stroke-width="1"/>
           <circle cx="12" cy="6" r="2" fill="currentColor"/>
@@ -108,6 +108,7 @@ const handleChange = (e) => {
   color: var(--color-hero-text);
   padding: var(--space-12) var(--space-4) var(--space-10);
   text-align: center;
+  border-bottom: 2px solid var(--color-accent);
 }
 
 .hero-inner {
@@ -121,27 +122,27 @@ const handleChange = (e) => {
   justify-content: center;
   gap: var(--space-3);
   color: var(--color-accent);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-5);
 }
 
 .hero-ornament {
   width: 48px;
   height: 12px;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .hero-label {
   font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.25em;
   text-transform: uppercase;
   color: var(--color-accent);
 }
 
 .hero-date {
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 8vw, 4.5rem);
+  font-size: clamp(2.75rem, 8vw, 4.5rem);
   font-weight: 700;
   line-height: 1.1;
   color: var(--color-hero-text);
@@ -154,7 +155,7 @@ const handleChange = (e) => {
   font-size: 14px;
   font-weight: 400;
   color: var(--color-hero-muted);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   margin-bottom: var(--space-8);
   text-transform: capitalize;
 }
@@ -169,30 +170,30 @@ const handleChange = (e) => {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   color: var(--color-hero-text);
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   padding: var(--space-2) var(--space-5);
   border-radius: var(--radius-full);
   cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
+  transition: all var(--transition-fast);
   appearance: none;
   -webkit-appearance: none;
 }
 
 .picker-label svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
   opacity: 0.85;
 }
 
 .picker-label:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.15);
+  border-color: var(--color-accent);
 }
 
 .picker-input {

@@ -1,171 +1,171 @@
 <template>
-  <div id="app">
+  <div id="app" class="app-layout">
     <EphemerideHeader
       :iso-date="dateISO"
-      @change-date="handleChangeDate"
+      @change-date="changerDate"
+    />
+
+    <QuickNav
+      :bookmark-count="bookmarks.length"
+      :bookmarks-open="bookmarksOpen"
+      @prev="naviguerJours(-1)"
+      @next="naviguerJours(1)"
+      @today="allerAujourdhui"
+      @toggle-bookmarks="bookmarksOpen = !bookmarksOpen"
     />
 
     <main class="main-content">
       <div class="content-container">
+        <SearchFilter
+          v-model="searchQuery"
+          v-model:category="activeCategory"
+        />
+
         <Transition name="fade" mode="out-in">
           <ErrorMessage
             v-if="erreur"
             :message="erreur"
-            @retry="retryLoad"
+            @retry="reessayer"
             key="error"
           />
+
           <LoadingIndicator v-else-if="chargement" key="loading" />
-          <div v-else key="content">
+
+          <div v-else key="content" class="sections-wrapper">
             <EventSection
-              v-if="donnees.events?.length"
+              v-if="filteredEvents.length"
               title="Événements"
               type="events"
-              :items="donnees.events"
+              :items="filteredEvents"
+              :is-bookmarked="isBookmarked"
+              @toggle-bookmark="toggleBookmark"
             />
             <EventSection
-              v-if="donnees.births?.length"
+              v-if="filteredBirths.length"
               title="Naissances"
               type="births"
-              :items="donnees.births"
+              :items="filteredBirths"
+              :is-bookmarked="isBookmarked"
+              @toggle-bookmark="toggleBookmark"
             />
             <EventSection
-              v-if="donnees.deaths?.length"
+              v-if="filteredDeaths.length"
               title="Décès"
               type="deaths"
-              :items="donnees.deaths"
+              :items="filteredDeaths"
+              :is-bookmarked="isBookmarked"
+              @toggle-bookmark="toggleBookmark"
             />
-            <EmptyState v-if="vide" />
+
+            <EmptyState v-if="estVideOuFiltreVide" />
           </div>
         </Transition>
       </div>
     </main>
+
+    <BookmarksDrawer
+      :is-open="bookmarksOpen"
+      :bookmarks="bookmarks"
+      @close="bookmarksOpen = false"
+      @remove="removeBookmark"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useEphemeride } from './composables/useEphemeride.js'
+import { useBookmarks } from './composables/useBookmarks.js'
+
 import EphemerideHeader from './components/EphemerideHeader.vue'
+import QuickNav from './components/QuickNav.vue'
+import SearchFilter from './components/SearchFilter.vue'
+import BookmarksDrawer from './components/BookmarksDrawer.vue'
 import EventSection from './components/EventSection.vue'
 import ErrorMessage from './components/ErrorMessage.vue'
 import LoadingIndicator from './components/LoadingIndicator.vue'
 import EmptyState from './components/EmptyState.vue'
 
-const dateISO = ref('')
-const donnees = ref({})
-const chargement = ref(false)
-const erreur = ref(null)
-let abortController = null
+const {
+  dateISO,
+  donnees,
+  chargement,
+  erreur,
+  changerDate,
+  naviguerJours,
+  allerAujourdhui,
+  reessayer
+} = useEphemeride()
 
-const vide = computed(() => {
-  const d = donnees.value
-  return !d.events?.length && !d.births?.length && !d.deaths?.length
+const {
+  bookmarks,
+  isBookmarked,
+  toggleBookmark,
+  removeBookmark
+} = useBookmarks()
+
+const bookmarksOpen = ref(false)
+const searchQuery = ref('')
+const activeCategory = ref('all')
+
+const filterItems = (items) => {
+  if (!items) return []
+  const q = searchQuery.value.toLowerCase().trim()
+  if (!q) return items
+  return items.filter(item =>
+    item.text.toLowerCase().includes(q) ||
+    String(item.year).includes(q) ||
+    item.pages?.some(p => p.title.toLowerCase().includes(q))
+  )
+}
+
+const filteredEvents = computed(() => {
+  if (activeCategory.value !== 'all' && activeCategory.value !== 'events') return []
+  return filterItems(donnees.value.events)
 })
 
-const parseISODate = (iso) => {
-  const [, mm, dd] = iso.split('-').map(Number)
-  return { mm, dd }
-}
+const filteredBirths = computed(() => {
+  if (activeCategory.value !== 'all' && activeCategory.value !== 'births') return []
+  return filterItems(donnees.value.births)
+})
 
-const transformItem = (item, type) => {
-  const pages = (item.pages || [])
-    .map(page => ({
-      title: page.title || '',
-      thumbnail: page.thumbnail?.source || null,
-      wiki_url: page.title
-        ? `https://fr.wikipedia.org/wiki/${encodeURIComponent(page.title)}`
-        : null
-    }))
-    .filter(p => p.title)
+const filteredDeaths = computed(() => {
+  if (activeCategory.value !== 'all' && activeCategory.value !== 'deaths') return []
+  return filterItems(donnees.value.deaths)
+})
 
-  return {
-    year: item.year ?? null,
-    text: item.text || '',
-    pages,
-    type
-  }
-}
-
-const chargerDonnees = async (mm, dd) => {
-  if (abortController) abortController.abort()
-  abortController = new AbortController()
-  const { signal } = abortController
-
-  const daysInMonth = new Date(2023, mm, 0).getDate()
-  if (dd < 1 || dd > daysInMonth) {
-    erreur.value = "Date invalide (ex\u00a0: le 31 avril n'existe pas)."
-    donnees.value = {}
-    return
-  }
-
-  chargement.value = true
-  erreur.value = null
-  donnees.value = {}
-
-  try {
-    const types = ['events', 'births', 'deaths']
-    const fetches = types.map(t =>
-      fetch(
-        `https://fr.wikipedia.org/api/rest_v1/feed/onthisday/${t}/${mm}/${dd}`,
-        { signal }
-      ).then(r => (r.ok ? r.json() : Promise.resolve({ [t]: [] })))
-    )
-
-    const results = await Promise.allSettled(fetches)
-    const result = {}
-
-    types.forEach((t, i) => {
-      if (results[i].status === 'fulfilled') {
-        result[t] = (results[i].value[t] || [])
-          .filter(item => item.year != null)
-          .map(item => transformItem(item, t))
-      } else {
-        result[t] = []
-      }
-    })
-
-    donnees.value = result
-  } catch (e) {
-    if (e.name !== 'AbortError') {
-      erreur.value = 'Impossible de charger les données. Vérifiez votre connexion.'
-      console.error(e)
-    }
-  } finally {
-    chargement.value = false
-  }
-}
-
-const handleChangeDate = (newDate) => {
-  dateISO.value = newDate
-  const { mm, dd } = parseISODate(newDate)
-  chargerDonnees(mm, dd)
-}
-
-const retryLoad = () => {
-  if (dateISO.value) {
-    const { mm, dd } = parseISODate(dateISO.value)
-    chargerDonnees(mm, dd)
-  }
-}
+const estVideOuFiltreVide = computed(() => {
+  if (chargement.value || erreur.value) return false
+  const hasData = (donnees.value.events?.length || donnees.value.births?.length || donnees.value.deaths?.length)
+  if (!hasData) return true
+  return filteredEvents.value.length === 0 && filteredBirths.value.length === 0 && filteredDeaths.value.length === 0
+})
 
 onMounted(() => {
-  const today = new Date()
-  const yyyy = today.getFullYear()
-  const mm = String(today.getMonth() + 1).padStart(2, '0')
-  const dd = String(today.getDate()).padStart(2, '0')
-  dateISO.value = `${yyyy}-${mm}-${dd}`
-  chargerDonnees(Number(mm), Number(dd))
+  allerAujourdhui()
 })
 </script>
 
 <style>
+.app-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
 .main-content {
   flex: 1;
-  padding: var(--space-8) var(--space-4);
+  padding: var(--space-8) var(--space-4) var(--space-16);
 }
 
 .content-container {
   max-width: var(--content-width);
   margin: 0 auto;
+}
+
+.sections-wrapper {
+  display: flex;
+  flex-direction: column;
 }
 
 .fade-enter-active,

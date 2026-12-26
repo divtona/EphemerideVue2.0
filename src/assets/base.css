@@ -1,37 +1,35 @@
-/* Design tokens — Éphéméride */
+/* Tokens éditoriaux & historiques — Éphéméride */
 :root {
-  /* Palette */
-  --color-bg: #F4F6F8;
+  --color-bg: #F9F8F6;
   --color-bg-card: #FFFFFF;
-  --color-bg-section: #EAEDF0;
-  --color-hero-bg: #0F1B2D;
-  --color-hero-text: #EEF1F5;
-  --color-hero-muted: #8FA3BA;
+  --color-bg-section: #F2EFE9;
+  --color-hero-bg: #14181F;
+  --color-hero-text: #F4F5F7;
+  --color-hero-muted: #9BA3AF;
 
-  /* Texte */
-  --color-text: #1C2333;
-  --color-text-muted: #6B7280;
-  --color-text-light: #9CA3AF;
+  /* Encre et textes */
+  --color-text: #1A1D20;
+  --color-text-muted: #5A626D;
+  --color-text-light: #8C94A0;
 
-  /* Accents */
-  --color-accent: #C9A84C;
-  --color-accent-light: #F0E6C8;
-  --color-accent-dim: rgba(201, 168, 76, 0.15);
+  /* Accents éditoriaux (Cuivre, Vert forêt, Sépia) */
+  --color-accent: #9B7A31;
+  --color-accent-light: #F7F3E8;
+  --color-accent-dim: rgba(155, 122, 49, 0.12);
 
-  /* Catégories */
-  --color-events: #C9A84C;
-  --color-births: #2D6A4F;
-  --color-deaths: #704040;
+  --color-events: #9B7A31;
+  --color-births: #234E38;
+  --color-deaths: #6E3A3A;
 
-  --color-events-bg: rgba(201, 168, 76, 0.08);
-  --color-births-bg: rgba(45, 106, 79, 0.08);
-  --color-deaths-bg: rgba(112, 64, 64, 0.08);
+  --color-events-bg: rgba(155, 122, 49, 0.08);
+  --color-births-bg: rgba(35, 78, 56, 0.08);
+  --color-deaths-bg: rgba(110, 58, 58, 0.08);
 
-  /* Bordures */
-  --color-border: #E2E6EA;
-  --color-border-hover: #C8CDD4;
+  /* Bordures fines d'archives */
+  --color-border: #E5E1DA;
+  --color-border-hover: #C8C2B8;
 
-  /* Typographie */
+  /* Typographie historique */
   --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-body: 'Crimson Pro', Georgia, 'Times New Roman', serif;
   --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -48,24 +46,19 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* Rayons */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  /* Rayons et ombres très discrets (pas de style SaaS lourd) */
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
   --radius-full: 9999px;
 
-  /* Ombres */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.05);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.10), 0 4px 8px rgba(0, 0, 0, 0.06);
+  --shadow-subtle: 0 1px 2px rgba(26, 29, 32, 0.04);
+  --shadow-card: 0 2px 8px rgba(26, 29, 32, 0.03);
 
-  /* Transitions */
-  --transition-fast: 150ms ease;
-  --transition-base: 250ms ease;
-  --transition-slow: 400ms ease;
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* Layout */
-  --content-width: 860px;
+  --content-width: 820px;
 }
 
 /* Reset */
@@ -86,8 +79,8 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: 17px;
-  line-height: 1.6;
+  font-size: 18px;
+  line-height: 1.65;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

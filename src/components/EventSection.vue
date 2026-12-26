@@ -23,34 +23,44 @@
       <div class="section-rule" aria-hidden="true"></div>
     </div>
 
-    <div class="section-cards">
-      <EventCard
+    <div class="section-items">
+      <EventItem
         v-for="(item, index) in items"
-        :key="`${type}-${index}`"
+        :key="item.id || `${type}-${index}`"
         :item="item"
         :type="type"
+        :is-bookmarked="isBookmarked"
+        @toggle-bookmark="$emit('toggle-bookmark', $event)"
       />
     </div>
   </section>
 </template>
 
 <script setup>
-import EventCard from './EventCard.vue'
+import EventItem from './EventItem.vue'
 
 defineProps({
   title: { type: String, required: true },
   type: { type: String, required: true },
-  items: { type: Array, required: true }
+  items: { type: Array, required: true },
+  isBookmarked: { type: Function, required: true }
 })
+
+defineEmits(['toggle-bookmark'])
 </script>
 
 <style scoped>
 .event-section {
-  margin-bottom: var(--space-10);
+  margin-bottom: var(--space-12);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6) var(--space-8);
+  box-shadow: var(--shadow-card);
 }
 
 .section-header {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
 }
 
 .section-title-row {
@@ -71,21 +81,13 @@ defineProps({
   height: 18px;
 }
 
-.section--events .section-icon {
-  color: var(--color-events);
-}
-
-.section--births .section-icon {
-  color: var(--color-births);
-}
-
-.section--deaths .section-icon {
-  color: var(--color-deaths);
-}
+.section--events .section-icon { color: var(--color-events); }
+.section--births .section-icon { color: var(--color-births); }
+.section--deaths .section-icon { color: var(--color-deaths); }
 
 .section-title {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -121,9 +123,14 @@ defineProps({
   background: var(--color-border);
 }
 
-.section-cards {
+.section-items {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .event-section {
+    padding: var(--space-4) var(--space-4);
+  }
 }
 </style>
