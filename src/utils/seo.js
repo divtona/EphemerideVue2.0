@@ -42,7 +42,7 @@ export function updateMetaTags({ dateISO, eventsCount = 0, birthsCount = 0, deat
   if (ogDesc) ogDesc.setAttribute('content', description);
 
   const ogUrl = document.querySelector('meta[property="og:url"]');
-  if (ogUrl && dateISO) ogUrl.setAttribute('content', `https://ephemeridevue.netlify.app/?date=${dateISO}`);
+  if (ogUrl && dateISO) ogUrl.setAttribute('content', `https://ephemeridevue.onrender.com/?date=${dateISO}`);
 
   // Update Twitter tags
   const twTitle = document.querySelector('meta[property="twitter:title"]');
@@ -65,7 +65,7 @@ export function updateMetaTags({ dateISO, eventsCount = 0, birthsCount = 0, deat
     "@type": "CollectionPage",
     "name": title,
     "description": description,
-    "url": `https://ephemeridevue.netlify.app/?date=${dateISO}`,
+    "url": `https://ephemeridevue.onrender.com/?date=${dateISO}`,
     "inLanguage": "fr-FR",
     "mainEntity": {
       "@type": "ItemList",
