@@ -152,7 +152,7 @@
 
       <transition name="fade-hint">
         <div v-if="!hasScrolled" class="hud-keyboard-hint">
-          <span>Molette / Trackpad / ↕ Flèches pour remonter le temps</span>
+          <span>Glisser ou ↕ pour explorer l'histoire</span>
         </div>
       </transition>
     </div>
@@ -731,19 +731,51 @@ const formatType = (type) => {
 
 @media (max-width: 768px) {
   .timeline-hud {
-    padding: 12px;
+    padding: 10px;
+    gap: 8px;
   }
-  .hud-bottom-area {
-    margin-right: 0;
-    align-items: center;
+  .hud-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .hud-brand-group {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .hud-brand {
+    padding: 6px 12px;
   }
   .hud-categories {
-    order: 3;
     width: 100%;
     justify-content: center;
+    order: 2;
+  }
+  .hud-quick-actions {
+    justify-content: flex-end;
+    width: 100%;
+  }
+  .hud-bottom-area {
+    margin-right: 36px;
+    align-items: stretch;
+  }
+  .node-editorial-card {
+    max-width: 100%;
+    padding: 14px;
+  }
+  .card-body-grid {
+    grid-template-columns: 1fr;
+  }
+  .card-thumb-box {
+    max-height: 140px;
   }
   .hud-progress-sidebar {
-    right: 10px;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .progress-track {
+    height: 180px;
   }
 }
 </style>
