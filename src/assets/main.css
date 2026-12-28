@@ -1,4 +1,6 @@
 @import './base.css';
+@import "tailwindcss";
+@plugin "daisyui";
 
 #app {
   min-height: 100dvh;

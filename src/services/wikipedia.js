@@ -21,8 +21,10 @@ export async function fetchOnThisDay(mm, dd, signal) {
 
   types.forEach((t, i) => {
     if (results[i].status === 'fulfilled') {
-      result[t] = (results[i].value[t] || [])
-        .filter(item => item.year != null)
+      const data = results[i].value
+      const rawList = data[t] || (Array.isArray(data) ? data : [])
+      result[t] = rawList
+        .filter(item => item && item.year != null)
         .map(item => transformItem(item, t))
     }
   })

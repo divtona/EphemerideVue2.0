@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ephemeridevue.netlify.app/sitemap.xml

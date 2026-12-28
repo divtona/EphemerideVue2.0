@@ -1,30 +1,34 @@
-# Plan : Exploration 3D Interactive (Inspiré de landing.love)
+# Plan : Refonte Experte 3D & Respect des Bonnes Pratiques Three.js (Chronosphère Historique)
 
 ## 1. Objectif
-Transformer l'expérience de l'Éphéméride en une aventure immersive en 3D interactive (inspirée de l'esthétique et de l'interactivité de [landing.love](https://www.landing.love/)), permettant à l'utilisateur de se promener, naviguer et explorer les événements historiques dans un espace 3D fluides (globe historique ou galaxie temporelle interactive).
+Corriger le désordre visuel et appliquer les bonnes pratiques professionnelles de Three.js (gestion mémoire, disposal, optimisation des performances, raycasting fluide, disposition en couloir chronologique élégant) pour offrir une expérience 3D fluide, lisible et immersive inspirée de [landing.love](https://www.landing.love/).
 
-## 2. Choix Technologiques & Architecture
-- **Moteur 3D** : Three.js ou TresJS (`@tresjs/core` et `@tresjs/cientos`) pour intégrer un canvas WebGL performant et réactif dans Vue 3.
-- **Contrôles de Navigation** : OrbitControls / FlyControls / PointerLockControls pour permettre à l'utilisateur de "se promener" ou de naviguer librement dans l'espace 3D des époques.
-- **Composant dédié** : `src/components/Interactive3DWorld.vue` ou `src/components/HistoricalChronosphere.vue`.
-- **Intégration UI** : Basculement entre la vue liste classique (gazette) et la vue immersive 3D, avec synchronisation des dates et des événements sélectionnés.
+## 2. Bonnes Pratiques Three.js & Architecture WebGL
+- **Gestion des Ressources & Mémoire (Disposal)** : 
+  - Libération systématique des géométries (`geometry.dispose()`), matériaux (`material.dispose()`) et textures canvas (`texture.dispose()`) lors du nettoyage du composant ou de la mise à jour des données pour éviter les fuites mémoire (WebGL context loss).
+- **Disposition Spatiale & Lisibilité** :
+  - Remplacement de la dispersion aléatoire par un **couloir chronologique sinueux / ruban temporel ordonné** (tri strict par année croissante).
+  - Espacement rigoureux et limitation des éléments affichés (fenêtrage / LOD visuel) pour garantir un rendu net sans surcharge visuelle.
+- **Interactivité & Raycasting Optimisé** :
+  - Changement dynamique du curseur de la souris (`cursor: pointer`) au survol des cartes 3D interactives.
+  - Inertie et amortissement fluide (`lerp`) pour les déplacements de caméra au scroll et au glissement tactile.
+- **Accessibilité & Confort** :
+  - Respect de `prefers-reduced-motion` pour désactiver les animations flottantes en arrière-plan.
+  - Navigation au clavier (touches Flèche Haut / Bas) en complément du scroll et du drag.
 
-## 3. Plan d'Implémentation
+## 3. Plan d'Implémentation (`Interactive3DWorld.vue`)
 
-1. **Phase 1 : Dépendances et Scafollding 3D**
-   - Installation de `three` et `@types/three` (ou `@tresjs/core`, `@tresjs/cientos`).
-   - Création du composant conteneur `Interactive3DWorld.vue`.
-2. **Phase 2 : Scène 3D & Navigation (Style landing.love)**
-   - Éclairage atmosphérique, particules d'ambiance (poussière d'étoiles / sables du temps).
-   - Placement d'objets 3D interactifs (monolithes temporels ou planètes/sphères d'événements) représentant les faits marquants de l'éphéméride.
-   - Caméra interactive avec contrôles fluides (orbite, zoom, déplacement / "fly through").
-3. **Phase 3 : Synchronisation Données / Interactivité**
-   - Connexion des données Wikipédia (titres, années, miniatures, images) aux textures ou étiquettes 3D interactives.
-   - Clic sur un objet 3D pour ouvrir le détail de l'événement ou basculer la caméra vers lui.
-4. **Phase 4 : Accessibilité & Fallback**
-   - Mode de secours 2D pour les appareils sans support WebGL ou avec `prefers-reduced-motion`.
-   - Commandes tactiles et clavier (WASD / flèches ou glissement tactile).
+1. **Phase 1 : Optimisation Mémoire & Disposal**
+   - Implémentation rigoureuse du cycle de vie WebGL (nettoyage et `dispose()` de chaque objet, texture, géométrie et matériau).
+2. **Phase 2 : Couloir Temporel Chronologique & Visuel Épuré**
+   - Structuration en frise sinueuse ordonnée par année.
+   - Éclairage atmosphérique précis et brouillard exponentiel (`THREE.FogExp2`) pour estomper élégamment les cartes lointaines.
+3. **Phase 3 : Ergonomie & Raycasting Avancé**
+   - Détection de survol pour effet de zoom subtil et curseur pointeur.
+   - Navigation fluide par molette (2 doigts) et glissement tactile avec inertie (`lerp`).
+4. **Phase 4 : Validation & Tests**
+   - Build de production (`npm run build`) et vérification de l'absence de fuite mémoire ou de ralentissement.
 
 ## 4. Validation
 - Vérification du build (`npm run build`).
-- Test de fluidité (60 FPS) et de responsivité sur mobile et desktop.
+- Fluidité à 60 FPS sur desktop et mobile.

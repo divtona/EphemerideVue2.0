@@ -22,6 +22,14 @@
       </div>
 
       <div class="nav-actions">
+        <button type="button" class="nav-btn-3d" @click="$emit('toggle-3d')" title="Explorer en 3D immersive">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+          </svg>
+          <span>3D Immersif</span>
+        </button>
+
         <button type="button" class="bookmark-trigger" @click="$emit('toggle-bookmarks')" :aria-expanded="bookmarksOpen">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path d="M3 2h10v12l-5-3-5 3V2z"/>
@@ -42,7 +50,7 @@ const props = defineProps({
   bookmarksOpen: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['prev', 'next', 'today', 'toggle-bookmarks'])
+const emit = defineEmits(['prev', 'next', 'today', 'toggle-bookmarks', 'toggle-3d'])
 
 const handleKeydown = (e) => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return
@@ -122,6 +130,32 @@ onUnmounted(() => {
 .nav-actions {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
+}
+
+.nav-btn-3d {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: #3668cc;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(54, 104, 204, 0.3);
+  background: rgba(54, 104, 204, 0.06);
+  transition: all var(--transition-fast);
+}
+
+.nav-btn-3d svg {
+  width: 15px;
+  height: 15px;
+}
+
+.nav-btn-3d:hover {
+  background: rgba(54, 104, 204, 0.12);
+  border-color: #3668cc;
 }
 
 .bookmark-trigger {
