@@ -1,6 +1,7 @@
 <template>
-  <div v-if="isOpen" class="drawer-backdrop" @click="$emit('close')">
-    <aside class="bookmarks-drawer" @click.stop aria-label="Favoris historiques">
+  <Teleport to="body">
+    <div v-if="isOpen" class="drawer-backdrop" @click="$emit('close')">
+      <aside class="bookmarks-drawer" @click.stop aria-label="Favoris historiques">
       <div class="drawer-header">
         <h2 class="drawer-title">Favoris historiques</h2>
         <button type="button" class="drawer-close" @click="$emit('close')" aria-label="Fermer le tiroir">
@@ -41,8 +42,9 @@
           </div>
         </div>
       </div>
-    </aside>
-  </div>
+      </aside>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
@@ -67,7 +69,8 @@ const formatType = (type) => {
   inset: 0;
   background: rgba(10, 14, 20, 0.5);
   backdrop-filter: blur(2px);
-  z-index: 100;
+  /* Au-dessus de la scène 3D (Interactive3DWorld z-index: 1000) */
+  z-index: 2000;
   display: flex;
   justify-content: flex-end;
   animation: fadeIn 200ms ease;

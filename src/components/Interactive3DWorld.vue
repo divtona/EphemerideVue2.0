@@ -7,10 +7,49 @@
     @touchmove="onTouchMove"
   >
     <!-- 3D Canvas -->
-    <canvas ref="canvasRef" @click="onClickCanvas" @pointermove="onPointerMoveRaycast"></canvas>
+    <canvas v-show="!webglUnavailable" ref="canvasRef" @click="onClickCanvas" @pointermove="onPointerMoveRaycast"></canvas>
+
+    <!-- Fallback accessible lorsque WebGL est indisponible -->
+    <section
+      v-if="webglUnavailable"
+      class="webgl-fallback"
+      aria-label="Chronologie des événements (affichage simplifié sans 3D)"
+    >
+      <h2 class="webgl-fallback-title">Affichage simplifié</h2>
+      <p class="webgl-fallback-notice">
+        La scène 3D n'est pas disponible sur cet appareil ou ce navigateur.
+        Voici les événements de la date sélectionnée, dans l'ordre chronologique.
+      </p>
+      <p v-if="loading" class="webgl-fallback-status" role="status">Chargement des archives…</p>
+      <p v-else-if="error" class="webgl-fallback-status webgl-fallback-error" role="alert">{{ error }}</p>
+      <p v-else-if="sortedEvents.length === 0" class="webgl-fallback-status">Aucun événement à afficher.</p>
+      <ol v-else class="webgl-fallback-list">
+        <li
+          v-for="(ev, index) in sortedEvents"
+          :key="ev.id || `${ev.type}-${ev.year}-${index}`"
+          class="webgl-fallback-item"
+        >
+          <div class="webgl-fallback-meta">
+            <strong>{{ ev.year }}</strong>
+            <span>{{ ev.type === 'births' ? 'Naissance' : ev.type === 'deaths' ? 'Décès' : 'Événement' }}</span>
+          </div>
+          <p class="webgl-fallback-text">{{ ev.text }}</p>
+          <a
+            v-if="ev.pages?.[0]?.wiki_url"
+            :href="ev.pages[0].wiki_url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="webgl-fallback-link"
+          >
+            Consulter sur Wikipédia
+          </a>
+        </li>
+      </ol>
+    </section>
 
     <!-- Hyper-realistic Scrolling Scrub Clock -->
     <CelestialClock
+      v-show="!webglUnavailable"
       :progress="scrollProgress"
       :current-year="currentYearLabel"
       :visible="!selectedNode"
@@ -80,6 +119,7 @@ const containerRef = ref(null)
 const canvasRef = ref(null)
 const selectedNode = ref(null)
 const hasScrolled = ref(false)
+const webglUnavailable = ref(false)
 
 let scene, camera, renderer, animationFrameId
 let timelineGroup = null
@@ -96,14 +136,17 @@ let lastTime = Date.now()
 // Touch state for smooth mobile swipe
 let touchStartY = 0
 
-// Sorted events limit for elite performance
+// Événements triés chronologiquement (ordre strictement croissant, sans
+// regroupement par vignette), limités à 90 pour les performances.
+const MAX_EVENTS = 90
 const sortedEvents = computed(() => {
   const items = [...(props.events || [])]
   items.sort((a, b) => Number(a.year) - Number(b.year))
-  const withThumb = items.filter(i => i.pages?.[0]?.thumbnail)
-  const others = items.filter(i => !i.pages?.[0]?.thumbnail)
-  return [...withThumb, ...others].slice(0, 90)
+  return items.slice(0, MAX_EVENTS)
 })
+
+// Unité de scroll = 1 événement (4 unités de scrollY abstraites)
+const SCROLL_STEP = 4
 
 const {
   scrollProgress,
@@ -115,7 +158,7 @@ const {
   handleWheel,
   handleKeydown,
   update: updateScroll
-} = useTimelineScroll(sortedEvents, 4)
+} = useTimelineScroll(sortedEvents, SCROLL_STEP)
 
 const currentIndex = computed(() => {
   if (sortedEvents.value.length === 0) return 0
@@ -161,19 +204,36 @@ watch(currentYearLabel, (newYear) => {
 })
 
 onMounted(() => {
-  initThree()
+  const initialized = initThree()
+  if (!initialized) return
   window.addEventListener('resize', onWindowResize)
   window.addEventListener('keydown', handleKeydown)
 })
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(animationFrameId)
+  cancelPendingImages()
   window.removeEventListener('resize', onWindowResize)
   window.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('mousemove', onMouseMove)
+
   disposeSceneResources()
-  if (renderer && renderer.domElement) {
-    renderer.dispose()
+  disposeParticleField()
+
+  if (scene) {
+    if (scene.background) gsap.killTweensOf(scene.background)
+    if (scene.fog?.color) gsap.killTweensOf(scene.fog.color)
+    scene.userData.mainSpline = null
   }
+
+  if (renderer) {
+    renderer.dispose()
+    renderer.forceContextLoss?.()
+  }
+  renderer = null
+  scene = null
+  camera = null
+  timelineGroup = null
 })
 
 const disposeSceneResources = () => {
@@ -182,8 +242,11 @@ const disposeSceneResources = () => {
     if (child.isMesh) {
       if (child.geometry) child.geometry.dispose()
       if (child.material) {
-        if (child.material.map) child.material.map.dispose()
-        child.material.dispose()
+        const materials = Array.isArray(child.material) ? child.material : [child.material]
+        materials.forEach((material) => {
+          if (material.map) material.map.dispose()
+          material.dispose()
+        })
       }
     }
     if (child.isLine || child.isPoints) {
@@ -191,10 +254,25 @@ const disposeSceneResources = () => {
       if (child.material) child.material.dispose()
     }
   })
+  hoveredMesh = null
+  interactiveMeshes = []
+}
+
+const disposeParticleField = () => {
+  const timeRiver = scene?.userData?.timeRiver
+  if (!timeRiver) return
+  scene.remove(timeRiver)
+  timeRiver.geometry?.dispose()
+  timeRiver.material?.dispose()
+  scene.userData.timeRiver = null
 }
 
 const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
 const mouseParallax = { x: 0, y: 0 }
+
+// Espacement Z entre deux cartes : source unique de vérité pour la scène
+// (cartes, repères d'époque) et pour l'avancée de la caméra.
+const getZSpacing = () => (isMobile ? 22 : 18)
 
 const getColorByType = (type) => {
   switch (type) {
@@ -206,7 +284,7 @@ const getColorByType = (type) => {
 }
 
 const initThree = () => {
-  if (!containerRef.value || !canvasRef.value) return
+  if (!containerRef.value || !canvasRef.value) return false
 
   const width = containerRef.value.clientWidth || window.innerWidth
   const height = containerRef.value.clientHeight || window.innerHeight
@@ -218,12 +296,23 @@ const initThree = () => {
   camera = new THREE.PerspectiveCamera(isMobile ? 70 : 60, width / height, 0.1, 2000)
   camera.position.set(0, 0, 20)
 
-  renderer = new THREE.WebGLRenderer({
-    canvas: canvasRef.value,
-    antialias: !isMobile, // Disable antialias on mobile for performance
-    alpha: false,
-    powerPreference: 'high-performance'
-  })
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas: canvasRef.value,
+      antialias: !isMobile, // Disable antialias on mobile for performance
+      alpha: false,
+      powerPreference: 'high-performance'
+    })
+  } catch (e) {
+    // Pas de contexte WebGL (navigateur/appareil non compatible, GPU bloqué…) :
+    // on bascule sur la liste chronologique accessible.
+    console.warn('[Interactive3DWorld] WebGL indisponible, affichage simplifié activé.', e)
+    renderer = null
+    scene = null
+    camera = null
+    webglUnavailable.value = true
+    return false
+  }
   renderer.setSize(width, height)
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2))
   renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -265,6 +354,7 @@ const initThree = () => {
   if (!isMobile) {
     window.addEventListener('mousemove', onMouseMove)
   }
+  return true
 }
 
 const onMouseMove = (e) => {
@@ -272,10 +362,38 @@ const onMouseMove = (e) => {
   mouseParallax.y = (e.clientY / window.innerHeight - 0.5) * 4
 }
 
+// Bornes d'époques alignées sur watch(currentYearLabel) (y < 500, < 1500, < 1800, sinon)
+const ERA_LANDMARKS = [
+  { minYear: -Infinity, maxYear: 500, label: 'ANCIENT CIVILIZATIONS', color: '#4488ff' },
+  { minYear: 500, maxYear: 1500, label: 'MEDIEVAL AGES', color: '#00ffcc' },
+  { minYear: 1500, maxYear: 1800, label: 'THE RENAISSANCE', color: '#ffcc00' },
+  { minYear: 1800, maxYear: Infinity, label: 'MODERN ERA', color: '#ff4444' }
+]
+
+// Génération de construction : invalide les callbacks img.onload/onerror de l'ancienne scène.
+let buildGeneration = 0
+let pendingImages = []
+
+const cancelPendingImages = () => {
+  buildGeneration++
+  pendingImages.forEach((img) => {
+    img.onload = null
+    img.onerror = null
+  })
+  pendingImages = []
+}
+
+const releasePendingImage = (img) => {
+  img.onload = null
+  img.onerror = null
+  pendingImages = pendingImages.filter(pending => pending !== img)
+}
+
 const buildTimeline = () => {
   if (!timelineGroup) return
+  cancelPendingImages()
+  const generation = buildGeneration
   disposeSceneResources()
-  interactiveMeshes = []
   
   while (timelineGroup.children.length > 0) {
     timelineGroup.remove(timelineGroup.children[0])
@@ -283,13 +401,20 @@ const buildTimeline = () => {
 
   const items = sortedEvents.value
   const total = Math.max(items.length, 1)
-  const zSpacing = isMobile ? 22 : 18
+  const zSpacing = getZSpacing()
 
-  // Add Era Landmark Markers (Scrollytelling)
-  addEraLandmark(0, 'ANCIENT CIVILIZATIONS', '#4488ff')
-  addEraLandmark(Math.floor(total * 0.2), 'MEDIEVAL AGES', '#00ffcc')
-  addEraLandmark(Math.floor(total * 0.5), 'THE RENAISSANCE', '#ffcc00')
-  addEraLandmark(Math.floor(total * 0.8), 'MODERN ERA', '#ff4444')
+  // Repères d'époque positionnés sur les années réelles (mêmes seuils que
+  // watch(currentYearLabel) pour la transition d'ambiance).
+  if (items.length > 0) {
+    ERA_LANDMARKS.forEach(({ minYear, maxYear, label, color }) => {
+      const index = items.findIndex(item => {
+        const y = Number(item.year)
+        return y >= minYear && y < maxYear
+      })
+      if (index === -1) return
+      addEraLandmark(index, label, color)
+    })
+  }
   
   const curvePoints = []
   for (let i = -5; i < total + 10; i++) {
@@ -403,14 +528,20 @@ const buildTimeline = () => {
     texture.colorSpace = THREE.SRGBColorSpace
     texture.needsUpdate = true
 
-    // Async Image Loading
+    // Async Image Loading (annulé si la timeline est reconstruite ou démontée)
     if (item.pages?.[0]?.thumbnail) {
       const img = new Image()
       img.crossOrigin = 'anonymous'
       img.onload = () => {
+        releasePendingImage(img)
+        if (generation !== buildGeneration) return
         drawCard(img)
         texture.needsUpdate = true
       }
+      img.onerror = () => {
+        releasePendingImage(img)
+      }
+      pendingImages.push(img)
       img.src = item.pages[0].thumbnail
     }
 
@@ -434,7 +565,7 @@ const buildTimeline = () => {
 }
 
 const addEraLandmark = (index, label, color) => {
-  const zSpacing = isMobile ? 22 : 18
+  const zSpacing = getZSpacing()
   const z = index * -zSpacing
   
   const canvas = document.createElement('canvas')
@@ -526,20 +657,30 @@ const wrapText = (context, text, x, y, maxWidth, lineHeight) => {
   context.fillText(line, x, y)
 }
 
-watch(() => sortedEvents.value, () => {
-  buildTimeline()
-}, { deep: true })
+// Toute modification des données (date, catégorie, liste d'événements) invalide
+// la sélection courante puis reconstruit la timeline.
+watch(
+  [sortedEvents, () => props.isoDate, () => props.activeCategory],
+  () => {
+    selectedNode.value = null
+    buildTimeline()
+  },
+  { deep: true }
+)
 
 const handleWheelEvent = (e) => {
+  if (webglUnavailable.value) return
   hasScrolled.value = true
   handleWheel(e)
 }
 
 const onTouchStart = (e) => {
+  if (webglUnavailable.value) return
   if (e.touches.length === 1) touchStartY = e.touches[0].clientY
 }
 
 const onTouchMove = (e) => {
+  if (webglUnavailable.value) return
   if (e.touches.length === 1) {
     const currentTouchY = e.touches[0].clientY
     handleWheel({ deltaY: (touchStartY - currentTouchY) * 3 })
@@ -564,8 +705,10 @@ const animate = () => {
   lastProgress = scrollProgress.value
   lastTime = now
 
-  const zPos = currentScrollY.value * -4.5
-  const indexFloat = currentScrollY.value / 4
+  // La caméra avance d'exactement un zSpacing par événement (aligné sur les cartes,
+  // y compris sur mobile où zSpacing = 22).
+  const indexFloat = currentScrollY.value / SCROLL_STEP
+  const zPos = -indexFloat * getZSpacing()
   const spline = scene.userData.mainSpline
   
   if (spline) {
@@ -699,5 +842,106 @@ canvas {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+/* Fallback accessible sans WebGL */
+.webgl-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow-y: auto;
+  padding: 120px 24px 280px;
+  background: #020408;
+  color: #f4f5f7;
+  font-family: var(--font-ui);
+  pointer-events: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.webgl-fallback-title {
+  max-width: 760px;
+  margin: 0 auto 8px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: #f7d358;
+}
+
+.webgl-fallback-notice {
+  max-width: 760px;
+  margin: 0 auto 20px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.webgl-fallback-status {
+  max-width: 760px;
+  margin: 24px auto;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.webgl-fallback-error {
+  color: #ffb4b4;
+}
+
+.webgl-fallback-list {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.webgl-fallback-item {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.webgl-fallback-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.webgl-fallback-meta strong {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0;
+  color: #f7d358;
+}
+
+.webgl-fallback-text {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.webgl-fallback-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #7eb3ff;
+}
+
+.webgl-fallback-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+  .webgl-fallback {
+    padding: 200px 14px 240px;
+  }
 }
 </style>

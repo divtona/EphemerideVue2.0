@@ -21,7 +21,7 @@
             ›
           </button>
           <button type="button" class="hud-icon-btn" @click="openPicker" title="Choisir une date">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
               <line x1="16" y1="2" x2="16" y2="6"></line>
               <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -60,19 +60,19 @@
       <!-- Right Actions: Bookmarks -->
       <div class="hud-quick-actions">
         <button type="button" class="hud-pill-btn" @click="$emit('scroll-top')" title="Début">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="19 20 9 12 19 4 19 20"></polygon>
             <line x1="5" y1="4" x2="5" y2="20"></line>
           </svg>
         </button>
         <button type="button" class="hud-pill-btn" @click="$emit('scroll-bottom')" title="Fin">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="5 4 15 12 5 20 5 4"></polygon>
             <line x1="19" y1="4" x2="19" y2="20"></line>
           </svg>
         </button>
         <button type="button" class="hud-bookmark-btn" @click="$emit('toggle-bookmarks')">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline-block" viewBox="0 0 24 24" fill="currentColor">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline-block" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
           </svg>
           <span>Favoris</span>
@@ -141,7 +141,7 @@
               :class="{ bookmarked: isBookmarked(displayNode) }"
               @click="$emit('toggle-bookmark', displayNode)"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline-block mr-1" viewBox="0 0 24 24" fill="currentColor">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline-block mr-1" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
               </svg>
               {{ isBookmarked(displayNode) ? 'Dans vos favoris' : 'Ajouter aux favoris' }}
@@ -203,7 +203,11 @@ const categories = [
 const trackRef = ref(null)
 const pickerRef = ref(null)
 
-const displayNode = computed(() => props.selectedNode || props.activeEvent)
+// Pendant un chargement, aucune fiche (même transitoire) n'est affichée.
+const displayNode = computed(() => {
+  if (props.loading) return null
+  return props.selectedNode || props.activeEvent
+})
 
 const MOIS = [
   'janvier', 'février', 'mars', 'avril', 'mai', 'juin',

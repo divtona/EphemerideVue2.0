@@ -71,16 +71,21 @@ const filteredAllEvents = computed(() => {
   return [...events, ...births, ...deaths]
 })
 
-watch([dateISO, donnees], () => {
+// Les métadonnées ne reflètent les compteurs que lorsque les données de la date
+// courante sont réellement chargées (jamais les anciens compteurs pendant un
+// chargement ou après un échec).
+watch([dateISO, donnees, chargement, erreur], () => {
   const evs = donnees.value.events || []
   const births = donnees.value.births || []
   const deaths = donnees.value.deaths || []
+  const loaded = Boolean(dateISO.value) && !chargement.value && !erreur.value
   updateMetaTags({
     dateISO: dateISO.value,
     eventsCount: evs.length,
     birthsCount: births.length,
     deathsCount: deaths.length,
-    sampleEvents: [...evs, ...births, ...deaths]
+    sampleEvents: loaded ? [...evs, ...births, ...deaths] : [],
+    loaded
   })
 }, { immediate: true })
 

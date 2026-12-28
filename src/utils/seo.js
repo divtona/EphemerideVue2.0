@@ -15,14 +15,17 @@ export function formatFrenchDate(isoString) {
   return `${dd} ${monthName} ${yyyy}`;
 }
 
-export function updateMetaTags({ dateISO, eventsCount = 0, birthsCount = 0, deathsCount = 0, sampleEvents = [] }) {
+export function updateMetaTags({ dateISO, eventsCount = 0, birthsCount = 0, deathsCount = 0, sampleEvents = [], loaded = true }) {
   const formattedDate = formatFrenchDate(dateISO);
   const title = formattedDate 
     ? `Éphéméride du ${formattedDate} — L'histoire au quotidien`
     : `Éphéméride — L'histoire au quotidien`;
   
+  const hasCounts = loaded && (eventsCount > 0 || birthsCount > 0 || deathsCount > 0);
   const description = formattedDate
-    ? `Découvrez les ${eventsCount} événements historiques, ${birthsCount} naissances et ${deathsCount} décès survenus le ${formattedDate} dans l'histoire de l'humanité.`
+    ? hasCounts
+      ? `Découvrez les ${eventsCount} événements historiques, ${birthsCount} naissances et ${deathsCount} décès survenus le ${formattedDate} dans l'histoire de l'humanité.`
+      : `Découvrez les événements historiques, les naissances et les décès survenus le ${formattedDate} dans l'histoire de l'humanité.`
     : `Découvrez chaque jour les événements historiques majeurs, les naissances et les décès qui ont façonné l'histoire.`;
 
   // Update Document Title

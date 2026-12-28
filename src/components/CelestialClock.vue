@@ -217,7 +217,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import gsap from 'gsap'
 
 const props = defineProps({
@@ -285,6 +285,19 @@ onMounted(() => {
 
 watch(() => props.progress, (newProgress) => {
   updateClock(newProgress)
+})
+
+onBeforeUnmount(() => {
+  const targets = [
+    needleRef.value,
+    yearRingRef.value,
+    gearLargeRef.value,
+    gearSmallRef.value,
+    gearTinyRef.value
+  ].filter(Boolean)
+  if (targets.length > 0) {
+    gsap.killTweensOf(targets)
+  }
 })
 
 function updateClock(p) {
