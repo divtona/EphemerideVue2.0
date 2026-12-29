@@ -1,5 +1,9 @@
 <template>
-  <div class="celestial-clock-container" :class="{ 'is-hidden': !visible }">
+  <div
+    class="celestial-clock-container"
+    :class="{ 'is-hidden': !visible }"
+    :style="{ '--era-color': eraColor }"
+  >
     <svg
       viewBox="0 0 800 800"
       class="celestial-clock-svg"
@@ -79,6 +83,29 @@
         stroke="url(#goldGrad)"
         stroke-width="2"
         opacity="0.7"
+      />
+      <!-- Halo d'époque -->
+      <circle
+        class="era-aura"
+        cx="400"
+        cy="400"
+        r="390"
+        fill="none"
+        :stroke="eraColor"
+        stroke-width="2.5"
+        opacity="0.5"
+        filter="url(#glow)"
+      />
+      <circle
+        class="era-aura"
+        cx="400"
+        cy="400"
+        r="322"
+        fill="none"
+        :stroke="eraColor"
+        stroke-width="1"
+        stroke-dasharray="2 10"
+        opacity="0.6"
       />
 
       <!-- Rotating Year & Degree Ring (Gold) -->
@@ -211,7 +238,7 @@
 
     <div class="clock-overlay-text">
       <div class="year-display">{{ currentYear }}</div>
-      <div class="era-label">{{ eraLabel }}</div>
+      <div class="era-label" :style="{ color: eraColor }">{{ eraLabel }}</div>
     </div>
   </div>
 </template>
@@ -219,6 +246,8 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import gsap from 'gsap'
+import { getEraForYear } from '../config/eras.js'
+import { useReducedMotion } from '../utils/reducedMotion.js'
 
 const props = defineProps({
   progress: { type: Number, default: 0 },
@@ -231,6 +260,7 @@ const gearLargeRef = ref(null)
 const gearSmallRef = ref(null)
 const gearTinyRef = ref(null)
 const needleRef = ref(null)
+const reducedMotion = useReducedMotion()
 
 /**
  * Generates a mathematically accurate SVG gear path centered at (cx, cy).
@@ -269,15 +299,59 @@ const largeGearPath = computed(() => buildGearPath(400, 400, 245, 265, 36))
 const smallGearPath = computed(() => buildGearPath(570, 400, 62, 74, 18))
 const tinyGearPath = computed(() => buildGearPath(230, 400, 42, 52, 14))
 
-const eraLabel = computed(() => {
+const currentEra = computed(() => {
   const y = parseInt(props.currentYear, 10)
-  if (isNaN(y)) return 'CHRONOS'
-  if (y < 500) return 'ANCIENT WORLD'
-  if (y < 1500) return 'MEDIEVAL ERA'
-  if (y < 1800) return 'RENAISSANCE'
-  if (y < 1900) return 'MODERN AGE'
-  return 'CONTEMPORARY'
+  return Number.isFinite(y) ? getEraForYear(y) : null
 })
+
+const eraLabel = computed(() => currentEra.value?.clockLabel || 'CHRONOS')
+const eraColor = computed(() => currentEra.value?.color || '#f7d358')
+
+// Setters quickTo réutilisés : plus aucune allocation de tween par frame de scroll.
+let setters = null
+function ensureSetters() {
+  if (setters) return setters
+  const q = (el, origin, duration) => (el
+    ? gsap.quickTo(el, 'rotation', { duration, ease: 'power2.out', svgOrigin: origin })
+    : () => {})
+  setters = {
+    needle: q(needleRef.value, '400 400', 0.45),
+    ring: q(yearRingRef.value, '400 400', 0.7),
+    large: q(gearLargeRef.value, '400 400', 0.6),
+    small: q(gearSmallRef.value, '570 400', 0.4),
+    tiny: q(gearTinyRef.value, '230 400', 0.35)
+  }
+  return setters
+}
+
+function targetsList() {
+  return [
+    needleRef.value,
+    yearRingRef.value,
+    gearLargeRef.value,
+    gearSmallRef.value,
+    gearTinyRef.value
+  ].filter(Boolean)
+}
+
+function updateClock(p) {
+  if (!needleRef.value) return
+  if (reducedMotion.value) {
+    gsap.killTweensOf(targetsList())
+    gsap.set(needleRef.value, { rotation: p * 360 * 5, svgOrigin: '400 400' })
+    gsap.set(yearRingRef.value, { rotation: -p * 360, svgOrigin: '400 400' })
+    gsap.set(gearLargeRef.value, { rotation: p * 360 * 2, svgOrigin: '400 400' })
+    gsap.set(gearSmallRef.value, { rotation: -p * 360 * 6, svgOrigin: '570 400' })
+    gsap.set(gearTinyRef.value, { rotation: p * 360 * 10, svgOrigin: '230 400' })
+    return
+  }
+  const s = ensureSetters()
+  s.needle(p * 360 * 5)
+  s.ring(-p * 360)
+  s.large(p * 360 * 2)
+  s.small(-p * 360 * 6)
+  s.tiny(p * 360 * 10)
+}
 
 onMounted(() => {
   updateClock(props.progress)
@@ -288,73 +362,26 @@ watch(() => props.progress, (newProgress) => {
 })
 
 onBeforeUnmount(() => {
-  const targets = [
-    needleRef.value,
-    yearRingRef.value,
-    gearLargeRef.value,
-    gearSmallRef.value,
-    gearTinyRef.value
-  ].filter(Boolean)
+  const targets = targetsList()
   if (targets.length > 0) {
     gsap.killTweensOf(targets)
   }
+  setters = null
 })
-
-function updateClock(p) {
-  if (!needleRef.value) return
-  gsap.to(needleRef.value, {
-    rotation: p * 360 * 5,
-    svgOrigin: '400 400',
-    duration: 0.45,
-    ease: 'power2.out',
-    overwrite: 'auto'
-  })
-
-  gsap.to(yearRingRef.value, {
-    rotation: -p * 360,
-    svgOrigin: '400 400',
-    duration: 0.7,
-    ease: 'power2.out',
-    overwrite: 'auto'
-  })
-
-  gsap.to(gearLargeRef.value, {
-    rotation: p * 360 * 2,
-    svgOrigin: '400 400',
-    duration: 0.6,
-    ease: 'power2.out',
-    overwrite: 'auto'
-  })
-
-  gsap.to(gearSmallRef.value, {
-    rotation: -p * 360 * 6,
-    svgOrigin: '570 400',
-    duration: 0.4,
-    ease: 'power2.out',
-    overwrite: 'auto'
-  })
-
-  gsap.to(gearTinyRef.value, {
-    rotation: p * 360 * 10,
-    svgOrigin: '230 400',
-    duration: 0.35,
-    ease: 'power2.out',
-    overwrite: 'auto'
-  })
-}
 </script>
 
 <style scoped>
 .celestial-clock-container {
   position: absolute;
-  bottom: 24px;
-  left: 24px;
-  width: 240px;
-  height: 240px;
+  bottom: 20px;
+  left: 20px;
+  width: 260px;
+  height: 260px;
   pointer-events: none;
   transition: opacity 0.5s ease, transform 0.5s ease;
   z-index: 4;
-  opacity: 0.92;
+  opacity: 0.94;
+  filter: drop-shadow(0 10px 28px rgba(0, 0, 0, 0.7));
 }
 
 .celestial-clock-container.is-hidden {
@@ -366,6 +393,16 @@ function updateClock(p) {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.75));
+}
+
+.era-aura {
+  transition: stroke 0.8s ease;
+}
+
+@media (max-width: 768px) {
+  .era-aura {
+    display: none;
+  }
 }
 
 .clock-overlay-text {
@@ -396,17 +433,20 @@ function updateClock(p) {
 
 @media (max-width: 768px) {
   .celestial-clock-container {
-    width: 140px;
-    height: 140px;
-    bottom: 16px;
-    left: 16px;
+    width: 124px;
+    height: 124px;
+    bottom: auto;
+    top: auto;
+    left: 10px;
+    bottom: calc(180px + env(safe-area-inset-bottom));
+    opacity: 0.85;
   }
   .year-display {
-    font-size: 1.15rem;
+    font-size: 1rem;
   }
   .era-label {
-    font-size: 0.45rem;
-    letter-spacing: 2px;
+    font-size: 0.4rem;
+    letter-spacing: 1.5px;
   }
 }
 </style>

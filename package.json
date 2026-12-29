@@ -1,6 +1,7 @@
 {
-  "name": "vue-project",
-  "version": "0.0.0",
+  "name": "ephemeride-vue",
+  "version": "2.0.0",
+  "description": "Éphéméride immersive : voyagez dans un couloir temporel 3D à la découverte des événements historiques, naissances et décès de chaque jour.",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,7 +10,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "gsap": "^3.15.1",
@@ -17,10 +21,15 @@
     "vue": "^3.5.25"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-vue": "^6.0.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1",
     "tailwindcss": "^4.3.5",
     "vite": "^7.2.4",
-    "vite-plugin-vue-devtools": "^8.0.5"
+    "vite-plugin-vue-devtools": "^8.0.5",
+    "vitest": "^5.1.2"
   }
 }

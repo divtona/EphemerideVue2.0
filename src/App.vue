@@ -2,13 +2,11 @@
   <div id="app" class="app-layout">
     <Interactive3DWorld
       :events="filteredAllEvents"
-      :is-bookmarked="isBookmarked"
       :iso-date="dateISO"
       :active-category="activeCategory"
-      :bookmark-count="bookmarks.length"
       :loading="chargement"
       :error="erreur"
-      @toggle-bookmark="toggleBookmark"
+      :paused="bookmarksOpen"
       @prev-day="naviguerJours(-1)"
       @next-day="naviguerJours(1)"
       @today="allerAujourdhui"
@@ -20,9 +18,7 @@
 
     <BookmarksDrawer
       :is-open="bookmarksOpen"
-      :bookmarks="bookmarks"
       @close="bookmarksOpen = false"
-      @remove="removeBookmark"
     />
   </div>
 </template>
@@ -30,7 +26,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useEphemeride } from './composables/useEphemeride.js'
-import { useBookmarks } from './composables/useBookmarks.js'
 import { updateMetaTags } from './utils/seo.js'
 
 import BookmarksDrawer from './components/BookmarksDrawer.vue'
@@ -44,15 +39,9 @@ const {
   changerDate,
   naviguerJours,
   allerAujourdhui,
+  initialiserDate,
   reessayer
 } = useEphemeride()
-
-const {
-  bookmarks,
-  isBookmarked,
-  toggleBookmark,
-  removeBookmark
-} = useBookmarks()
 
 const bookmarksOpen = ref(false)
 const activeCategory = ref('all')
@@ -72,8 +61,7 @@ const filteredAllEvents = computed(() => {
 })
 
 // Les métadonnées ne reflètent les compteurs que lorsque les données de la date
-// courante sont réellement chargées (jamais les anciens compteurs pendant un
-// chargement ou après un échec).
+// courante sont réellement chargées (jamais les anciens compteurs).
 watch([dateISO, donnees, chargement, erreur], () => {
   const evs = donnees.value.events || []
   const births = donnees.value.births || []
@@ -90,7 +78,7 @@ watch([dateISO, donnees, chargement, erreur], () => {
 }, { immediate: true })
 
 onMounted(() => {
-  allerAujourdhui()
+  initialiserDate()
 })
 </script>
 
@@ -98,6 +86,7 @@ onMounted(() => {
 .app-layout {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: #020408;
 }

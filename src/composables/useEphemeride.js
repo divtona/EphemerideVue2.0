@@ -1,9 +1,11 @@
-import { ref, computed, onScopeDispose } from 'vue'
-import { fetchOnThisDay } from '../services/wikipedia.js'
+import { ref, onScopeDispose } from 'vue'
+import { fetchOnThisDay, prefetchOnThisDay } from '../services/wikipedia.js'
+
+const EMPTY_DATA = () => ({ events: [], births: [], deaths: [] })
 
 export function useEphemeride() {
   const dateISO = ref('')
-  const donnees = ref({ events: [], births: [], deaths: [] })
+  const donnees = ref(EMPTY_DATA())
   const chargement = ref(false)
   const erreur = ref(null)
   let abortController = null
@@ -26,12 +28,49 @@ export function useEphemeride() {
     return dd >= 1 && dd <= maxDays
   }
 
+  const todayISO = () => {
+    const today = new Date()
+    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  }
+
+  /** Lit ?date= dans l'URL ; retombe sur aujourd'hui si absent ou invalide. */
+  const lireDateDepuisURL = () => {
+    if (typeof window === 'undefined') return todayISO()
+    const param = new URLSearchParams(window.location.search).get('date')
+    return param && estDateValide(param) ? param : todayISO()
+  }
+
+  /** Synchronise l'URL (?date=YYYY-MM-DD) sans empiler l'historique. */
+  const syncUrlDate = (iso) => {
+    if (typeof window === 'undefined' || !window.history?.replaceState) return
+    const url = new URL(window.location.href)
+    url.searchParams.set('date', iso)
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+  }
+
   const annulerRequeteEnCours = () => {
     currentRequestId++
     if (abortController) {
       abortController.abort()
       abortController = null
     }
+  }
+
+  const prefetchAdjacent = (mm, dd) => {
+    if (typeof navigator !== 'undefined' && navigator.connection?.saveData) return
+    const year = 2024 // année bissextile : couvre le 29 février
+    const dates = [
+      new Date(year, mm - 1, dd - 1),
+      new Date(year, mm - 1, dd + 1)
+    ]
+    const schedule = typeof window !== 'undefined' && 'requestIdleCallback' in window
+      ? window.requestIdleCallback.bind(window)
+      : (cb) => setTimeout(cb, 800)
+    schedule(() => {
+      dates.forEach((d) => {
+        prefetchOnThisDay(d.getMonth() + 1, d.getDate())
+      })
+    })
   }
 
   const changerDate = async (newISO) => {
@@ -43,17 +82,16 @@ export function useEphemeride() {
 
     if (!estDateValide(newISO)) {
       chargement.value = false
-      erreur.value = "Date invalide pour ce mois."
-      donnees.value = { events: [], births: [], deaths: [] }
+      erreur.value = 'Date invalide pour ce mois.'
+      donnees.value = EMPTY_DATA()
       return
     }
 
     const { mm, dd } = parseISODate(newISO)
     dateISO.value = newISO
-    // Purge immédiatement les données de la date précédente : aucune donnée
-    // obsolète ne doit être affichée sous la nouvelle date pendant le chargement
-    // ou en cas d'échec.
-    donnees.value = { events: [], births: [], deaths: [] }
+    syncUrlDate(newISO)
+    // Purge immédiate : aucune donnée de la date précédente sous la nouvelle date.
+    donnees.value = EMPTY_DATA()
 
     const controller = new AbortController()
     abortController = controller
@@ -62,22 +100,20 @@ export function useEphemeride() {
 
     try {
       const result = await fetchOnThisDay(mm, dd, controller.signal)
-      // Réponse obsolète (une autre date a été demandée entre-temps) : ignorée.
       if (requestId !== currentRequestId) return
       donnees.value = result
       if (result.failedTypes?.length) {
-        // Échec partiel : les catégories disponibles restent affichées,
-        // l'utilisateur est averti et peut relancer la requête.
         erreur.value = "Certaines catégories n'ont pas pu être chargées. Réessayez."
+      } else {
+        prefetchAdjacent(mm, dd)
       }
     } catch (e) {
       if (requestId !== currentRequestId) return
       if (e.name !== 'AbortError') {
-        erreur.value = "Impossible de charger les archives pour cette date. Vérifiez votre connexion."
+        erreur.value = 'Impossible de charger les archives pour cette date. Vérifiez votre connexion.'
         console.error(e)
       }
     } finally {
-      // Seule la requête courante peut éteindre l'indicateur de chargement.
       if (requestId === currentRequestId) {
         chargement.value = false
         if (abortController === controller) abortController = null
@@ -95,27 +131,16 @@ export function useEphemeride() {
     changerDate(`${ny}-${nm}-${nd}`)
   }
 
-  const allerAujourdhui = () => {
-    const today = new Date()
-    const yyyy = today.getFullYear()
-    const mm = String(today.getMonth() + 1).padStart(2, '0')
-    const dd = String(today.getDate()).padStart(2, '0')
-    changerDate(`${yyyy}-${mm}-${dd}`)
-  }
+  const allerAujourdhui = () => changerDate(todayISO())
+
+  /** Point d'entrée au démarrage : ?date= prioritaire, sinon aujourd'hui. */
+  const initialiserDate = () => changerDate(lireDateDepuisURL())
 
   const reessayer = () => {
     if (dateISO.value) {
-      const { mm, dd } = parseISODate(dateISO.value)
       changerDate(dateISO.value)
     }
   }
-
-  const estVide = computed(() => {
-    const d = donnees.value
-    return (!d.events || d.events.length === 0) &&
-           (!d.births || d.births.length === 0) &&
-           (!d.deaths || d.deaths.length === 0)
-  })
 
   // Annule toute requête en vol lorsque le composant appelant est démonté.
   onScopeDispose(() => {
@@ -127,10 +152,10 @@ export function useEphemeride() {
     donnees,
     chargement,
     erreur,
-    estVide,
     changerDate,
     naviguerJours,
     allerAujourdhui,
+    initialiserDate,
     reessayer
   }
 }

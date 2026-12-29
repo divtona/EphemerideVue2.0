@@ -1,8 +1,15 @@
 // Service API Wikimedia REST (On This Day)
-const CACHE_KEY_PREFIX = 'ephemeride_cache_'
+import { createItemId } from '../utils/itemId.js'
+
 const memoryCache = new Map()
+const inFlight = new Map()
 const REQUEST_TIMEOUT_MS = 10000
 const TYPES = ['events', 'births', 'deaths']
+
+/**
+ * @typedef {{ title: string, thumbnail: string|null, wiki_url: string|null }} WikiPage
+ * @typedef {{ id: string, year: number, text: string, pages: WikiPage[], type: string, failedTypes?: string[] }} EphemerideItem
+ */
 
 const isAbortError = (err) => err?.name === 'AbortError'
 
@@ -36,6 +43,30 @@ function createRequestSignal(signal, timeoutMs = REQUEST_TIMEOUT_MS) {
   }
 }
 
+/** Rejette dès que le signal appelant est annulé, sans annuler la requête partagée. */
+function waitWithAbort(promise, signal) {
+  if (!signal) return promise
+  if (signal.aborted) {
+    return Promise.reject(signal.reason ?? new DOMException('Requête annulée', 'AbortError'))
+  }
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      reject(signal.reason ?? new DOMException('Requête annulée', 'AbortError'))
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort)
+        resolve(value)
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort)
+        reject(error)
+      }
+    )
+  })
+}
+
 async function fetchType(type, mm, dd, signal) {
   const response = await fetch(
     `https://fr.wikipedia.org/api/rest_v1/feed/onthisday/${type}/${mm}/${dd}`,
@@ -51,13 +82,8 @@ async function fetchType(type, mm, dd, signal) {
   return response.json()
 }
 
-export async function fetchOnThisDay(mm, dd, signal) {
-  const cacheKey = `${mm}-${dd}`
-  if (memoryCache.has(cacheKey)) {
-    return memoryCache.get(cacheKey)
-  }
-
-  const { signal: requestSignal, cleanup } = createRequestSignal(signal)
+async function requestOnThisDay(mm, dd) {
+  const { signal: requestSignal, cleanup } = createRequestSignal()
   let results
   try {
     results = await Promise.allSettled(
@@ -65,11 +91,6 @@ export async function fetchOnThisDay(mm, dd, signal) {
     )
   } finally {
     cleanup()
-  }
-
-  // Si l'appelant a annulé entre-temps, ne jamais résoudre avec des données partielles.
-  if (signal?.aborted) {
-    throw signal.reason ?? new DOMException('Requête annulée', 'AbortError')
   }
 
   const result = { events: [], births: [], deaths: [] }
@@ -89,7 +110,6 @@ export async function fetchOnThisDay(mm, dd, signal) {
   })
 
   if (failures.length === TYPES.length) {
-    // Aucune catégorie n'a abouti : propager l'annulation ou agréger les erreurs.
     const hasNonAbort = failures.some(f => !isAbortError(f.error))
     if (!hasNonAbort) {
       throw failures[0].error
@@ -117,10 +137,67 @@ export async function fetchOnThisDay(mm, dd, signal) {
     return result
   }
 
-  memoryCache.set(cacheKey, result)
   return result
 }
 
+/**
+ * @param {number} mm
+ * @param {number} dd
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{ events: EphemerideItem[], births: EphemerideItem[], deaths: EphemerideItem[] }>}
+ */
+export async function fetchOnThisDay(mm, dd, signal) {
+  const cacheKey = `${mm}-${dd}`
+  if (memoryCache.has(cacheKey)) {
+    return memoryCache.get(cacheKey)
+  }
+
+  if (signal?.aborted) {
+    throw signal.reason ?? new DOMException('Requête annulée', 'AbortError')
+  }
+
+  // Déduplication : une seule requête réseau partagée par date, indépendante
+  // des signaux d'annulation individuels des appelants.
+  let shared = inFlight.get(cacheKey)
+  if (!shared) {
+    shared = requestOnThisDay(mm, dd)
+      .then((result) => {
+        if (!result.failedTypes) {
+          memoryCache.set(cacheKey, result)
+        }
+        return result
+      })
+      .finally(() => {
+        inFlight.delete(cacheKey)
+      })
+    inFlight.set(cacheKey, shared)
+  }
+
+  try {
+    return await waitWithAbort(shared, signal)
+  } catch (error) {
+    if (isAbortError(error)) throw error
+    throw error
+  }
+}
+
+/** Précharge silencieusement une date (utilisé pour J-1 / J+1). */
+export function prefetchOnThisDay(mm, dd) {
+  if (memoryCache.has(`${mm}-${dd}`) || inFlight.has(`${mm}-${dd}`)) return
+  fetchOnThisDay(mm, dd).catch(() => {
+    // Préchargement best-effort : les erreurs seront retentées au moment voulu.
+  })
+}
+
+export function isCachedOnThisDay(mm, dd) {
+  return memoryCache.has(`${mm}-${dd}`)
+}
+
+/**
+ * @param {{ year: number, text?: string, pages?: Array<{ title?: string, thumbnail?: { source?: string } }> }} item
+ * @param {string} type
+ * @returns {EphemerideItem}
+ */
 function transformItem(item, type) {
   const pages = (item.pages || [])
     .map(page => ({
@@ -133,7 +210,7 @@ function transformItem(item, type) {
     .filter(p => p.title)
 
   return {
-    id: `${type}-${item.year}-${Math.random().toString(36).substr(2, 9)}`,
+    id: createItemId({ year: item.year, text: item.text, pages }, type),
     year: item.year ?? null,
     text: item.text || '',
     pages,

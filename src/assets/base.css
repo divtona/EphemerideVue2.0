@@ -1,35 +1,38 @@
-/* Tokens éditoriaux inspirés de Wikipédia — Éphéméride */
+/* Tokens éditoriaux — Éphéméride (thème sombre cohérent avec la scène 3D) */
 :root {
-  --color-bg: #F9F8F6;
-  --color-bg-card: #FFFFFF;
-  --color-bg-section: #F2EFE9;
+  color-scheme: dark;
+
+  --color-bg: #0b0e14;
+  --color-bg-card: #121722;
+  --color-bg-section: #0f141d;
   --color-hero-bg: #14181F;
   --color-hero-text: #F4F5F7;
   --color-hero-muted: #9BA3AF;
 
   /* Encre et textes */
-  --color-text: #202122;
-  --color-text-muted: #54595D;
-  --color-text-light: #72777D;
+  --color-text: #F4F5F7;
+  --color-text-muted: rgba(255, 255, 255, 0.72);
+  --color-text-light: rgba(255, 255, 255, 0.5);
 
-  /* Accents éditoriaux (Inspirés Wikipédia / Histoire) */
-  --color-accent: #36c;
-  --color-accent-light: #EAF3FF;
-  --color-accent-dim: rgba(54, 104, 204, 0.12);
+  /* Accents éditoriaux */
+  --color-accent: #7eb3ff;
+  --color-accent-light: rgba(126, 179, 255, 0.12);
+  --color-accent-dim: rgba(126, 179, 255, 0.18);
+  --color-accent-gold: #f7d358;
 
-  --color-events: #36c;
-  --color-births: #006633;
-  --color-deaths: #990000;
+  --color-events: #7eb3ff;
+  --color-births: #34d399;
+  --color-deaths: #f87171;
 
-  --color-events-bg: rgba(54, 104, 204, 0.08);
-  --color-births-bg: rgba(0, 102, 51, 0.08);
-  --color-deaths-bg: rgba(153, 0, 0, 0.08);
+  --color-events-bg: rgba(126, 179, 255, 0.1);
+  --color-births-bg: rgba(52, 211, 153, 0.1);
+  --color-deaths-bg: rgba(248, 113, 113, 0.1);
 
   /* Bordures fines */
-  --color-border: #A2A9B1;
-  --color-border-hover: #72777D;
+  --color-border: rgba(255, 255, 255, 0.14);
+  --color-border-hover: rgba(255, 255, 255, 0.3);
 
-  /* Typographie Wikipédia / Encyclopédique */
+  /* Typographie */
   --font-display: 'Linux Libertine', Georgia, Times, 'Times New Roman', serif;
   --font-body: 'Linux Libertine', Georgia, Times, 'Times New Roman', serif;
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -46,14 +49,16 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* Rayons et ombres très discrets */
+  /* Rayons et ombres */
   --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
   --radius-full: 9999px;
 
-  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
 
   --transition-fast: 150ms ease;
   --transition-base: 250ms ease;
@@ -76,7 +81,7 @@ html {
 
 body {
   min-height: 100dvh;
-  background: var(--color-bg);
+  background: #020408;
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: 17px;
@@ -101,4 +106,23 @@ button {
   border: none;
   background: none;
   font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid #f7d358;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

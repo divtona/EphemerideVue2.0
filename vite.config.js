@@ -6,15 +6,29 @@ import tailwindcss from '@tailwindcss/vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
     vue(),
     tailwindcss(),
-    vueDevTools(),
+    // Les devtools ne doivent jamais être embarqués dans le build de production.
+    ...(command === 'serve' ? [vueDevTools()] : []),
   ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
     },
   },
-})
+  build: {
+    // three.js seul pèse ~540 kB minifié : les dépendances sont déjà isolées en chunks séparés.
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          three: ['three'],
+          vue: ['vue'],
+          gsap: ['gsap']
+        }
+      }
+    }
+  }
+}))
